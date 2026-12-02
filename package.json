@@ -1,0 +1,20 @@
+{
+  "name": "cantiere-archinti",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Gestione giornate e spese - ristrutturazione via Archinti 36, Lodi",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}
