@@ -7,8 +7,8 @@ async function modificaPersona(app, p = null) {
     campo('Nome', h('input', { type: 'text', name: 'nome', required: true, value: p?.nome || '' })),
     campo('Tariffa giornaliera (€)', h('input', { type: 'number', name: 'tariffa', min: '0', step: '0.01', value: p?.tariffa_giornaliera ?? 0 }), 'Costo di una giornata intera; mezza giornata = metà. 0 se non pagato.'),
     campo('Nomi nei file', h('input', { type: 'text', name: 'alias', value: (p?.alias || []).join(', ') }), 'Separati da virgola, es: fra, franci, francy. Maiuscole e accenti non contano.'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'gruppo', checked: p?.gruppo }), ' È un gruppo / una coppia (es. "Mamma e Papà", "Ragazzi")'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'attiva', checked: p ? p.attiva !== false : true }), ' Attiva (compare negli elenchi per inserire giornate)'),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'gruppo', checked: p?.gruppo }), ' È un gruppo / una coppia (es. "Ragazzi")'),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'attiva', checked: p ? p.attiva !== false : true }), ' Attiva (se la disattivi, le sue giornate nei file importati non vengono conteggiate)'),
     campo('Note', h('input', { type: 'text', name: 'note', value: p?.note || '' })),
   );
   await modale(p ? `Modifica ${p.nome}` : 'Nuova persona', form, [

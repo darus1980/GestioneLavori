@@ -22,9 +22,11 @@ export const MESI = [
 export const PERSONE_PREDEFINITE = [
   { nome: 'Ale', alias: ['ale', 'alessandro'], gruppo: false },
   { nome: 'Davide', alias: ['davide'], gruppo: false },
-  { nome: 'Franci', alias: ['fra', 'franci', 'francy'], gruppo: false },
-  { nome: 'Mamma e Papà', alias: ['mamma', 'papa'], gruppo: true },
-  { nome: 'Ragazzi', alias: ['ragazzi', 'ragazzo'], gruppo: true },
+  // Franci e Ragazzi restano in anagrafica ma disattivati: le loro giornate non si conteggiano.
+  { nome: 'Franci', alias: ['fra', 'franci', 'francy'], gruppo: false, attiva: false },
+  // nei file "mamma/papa" indica Oliviero: una sola giornata anche se compaiono entrambi
+  { nome: 'Oliviero', alias: ['oliviero', 'mamma', 'papa'], gruppo: false },
+  { nome: 'Ragazzi', alias: ['ragazzi', 'ragazzo'], gruppo: true, attiva: false },
   { nome: 'Besa', alias: ['besa'], gruppo: false },
   { nome: 'Leo', alias: ['leo'], gruppo: false },
 ];
@@ -272,6 +274,7 @@ export function analizzaConteggio(righeTesto, opzioni = {}) {
 
   // 3) Righe giornata ---------------------------------------------------------
   const visti = new Map(); // chiavePersona|data -> key giornata
+  const esclusi = {}; // nome persona disattivata -> giornate scritte e non importate
   let ultimaDataValida = null;
   righeData.forEach((r, i) => {
     const qta = trovaQuantita(r.resto);
@@ -316,7 +319,16 @@ export function analizzaConteggio(righeTesto, opzioni = {}) {
       const persona = risolvi(p.norm);
       const kp = chiavePersona(persona?.id, p.norm);
       const quantita = p.qta ?? qtaRiga ?? 1;
+      // persona disattivata in anagrafica: le sue giornate non si conteggiano
+      if (persona && persona.attiva === false) {
+        if (!giaInRiga.has(kp)) {
+          esclusi[persona.nome] = (esclusi[persona.nome] || 0) + quantita;
+          giaInRiga.set(kp, null);
+        }
+        continue;
+      }
       if (giaInRiga.has(kp)) {
+        if (!giaInRiga.get(kp)) continue;
         // es. "mamma/papa" per la coppia "Mamma e Papà": una sola giornata
         const g = giaInRiga.get(kp);
         g.quantita = Math.max(g.quantita, quantita);
@@ -392,10 +404,18 @@ export function analizzaConteggio(righeTesto, opzioni = {}) {
     }
   });
 
+  for (const [nome, q] of Object.entries(esclusi)) {
+    nuovaAnomalia({
+      tipo: 'persona_esclusa', gravita: 'info', riga_originale: '',
+      messaggio: `${nome}: ${formattaGiorni(q)} nel file non importate, perché la persona è disattivata in anagrafica.`,
+    });
+  }
+
   // 4) Confronto con il totale scritto --------------------------------------
   const totaliCalcolati = calcolaTotaliPersona(giornate);
   if (Object.keys(totaliScritti).length) {
     for (const [k, scritto] of Object.entries(totaliScritti)) {
+      if (esclusi[scritto.nome] != null) continue;
       const calc = totaliCalcolati[k]?.quantita ?? 0;
       if (Math.abs(calc - scritto.quantita) > 1e-9) {
         nuovaAnomalia({

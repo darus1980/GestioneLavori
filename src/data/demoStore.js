@@ -10,7 +10,7 @@ const EMAIL_DEMO = 'demo@esempio.it';
 
 function statoIniziale() {
   return {
-    persone: PERSONE_PREDEFINITE.map((p) => ({ id: uuid(), nome: p.nome, alias: [...p.alias], gruppo: p.gruppo, tariffa_giornaliera: 0, attiva: true, note: null })),
+    persone: PERSONE_PREDEFINITE.map((p) => ({ id: uuid(), nome: p.nome, alias: [...p.alias], gruppo: p.gruppo, tariffa_giornaliera: 0, attiva: p.attiva !== false, note: null })),
     importazioni: [], giornate: [], spese: [], anomalie: [], file: {},
     membri: [{ email: EMAIL_DEMO, ruolo: 'admin', nome: 'Utente demo' }],
   };

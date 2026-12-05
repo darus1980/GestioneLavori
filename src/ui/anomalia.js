@@ -10,6 +10,7 @@ export const ETICHETTE_TIPO = {
   quantita_mancante: 'Quantità mancante',
   data_non_valida: 'Data non valida',
   riga_non_riconosciuta: 'Riga non letta',
+  persona_esclusa: 'Persona esclusa',
 };
 const ETICHETTE_STATO = { aperta: 'Da verificare', approvata: 'Approvata', ignorata: 'Ignorata', superata: 'Risolta da altra correzione' };
 const TIPO_BADGE_STATO = { aperta: 'avviso', approvata: 'ok', ignorata: 'neutro', superata: 'ok' };

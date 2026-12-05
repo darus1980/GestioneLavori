@@ -42,9 +42,10 @@ test('flusso completo: importazione, approvazioni, riepilogo e costi', async () 
   const r = calcolaRiepilogo(dati);
   assert.equal(r.totali.spese, 2330.5);
   assert.equal(r.totali.manodopera, 13 * 200);
-  assert.equal(r.totali.giornate, 25.5);
+  // Franci e Ragazzi sono disattivati: le loro giornate (5) non si importano
+  assert.equal(r.totali.giornate, 20.5);
   assert.deepEqual(r.mesi.map((m) => m.mese), ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']);
-  assert.equal(r.persone.find((p) => p.nome === 'Mamma e Papà').giornate, 2.5);
+  assert.equal(r.persone.find((p) => p.nome === 'Oliviero').giornate, 2.5);
   assert.ok(r.tariffeMancanti.includes('Davide'));
   assert.equal(r.categorie[0].categoria, 'Materiali');
 });

@@ -29,7 +29,8 @@ Camion macerie        450,00€                         ← categoria assegnata 
 
 - Quantità accettate: `1g`, `1/2g`, `½g`, `1 ½ g`, `10 1/2g`.
 - Nomi separati da `/`, spazi o virgole; `2Ragazzi` = gruppo "Ragazzi" (nota "2 persone").
-- **Mamma e Papà** sono contati come un'unica voce (coppia); **Fra / Franci / Francy** sono la stessa persona. I nomi alternativi si modificano in *Persone*; quando compare un nome nuovo l'app chiede a chi associarlo e se lo ricorda.
+- Nei file **mamma / papà** indicano **Oliviero**: una sola giornata anche se compaiono entrambi. **Fra / Franci / Francy** sono la stessa persona.
+- **Franci** e **Ragazzi** sono disattivati in *Persone*: le loro giornate nei file non vengono conteggiate (l'importazione lo segnala come "Persona esclusa"). Riattivandoli, i file importati da quel momento le conteggiano di nuovo. I nomi alternativi si modificano in *Persone*; quando compare un nome nuovo l'app chiede a chi associarlo e se lo ricorda.
 - Il mese del conteggio si ricava dal nome del file (modificabile nell'anteprima).
 
 ### Segnalazioni rilevate
@@ -117,7 +118,8 @@ stare nel browser, la protezione dei dati è data dalle regole del database.
 ### Pubblicazione
 
 `npm run build` produce `dist/`, una cartella statica pubblicabile ovunque
-(Netlify, Vercel, Cloudflare Pages, GitHub Pages). È incluso un workflow
+(Netlify, Vercel, Cloudflare Pages, GitHub Pages). Per Netlify le impostazioni di
+build sono già in `netlify.toml`: basta collegare il sito a questo repository. È incluso un workflow
 GitHub Actions (`.github/workflows/pages.yml`) che si avvia a mano o ad ogni push
 su `main`; GitHub Pages va prima attivato nelle impostazioni del repository
 (*Settings → Pages → Source: GitHub Actions*). Per i repository privati Pages

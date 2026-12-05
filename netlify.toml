@@ -1,0 +1,7 @@
+# Pubblicazione su Netlify: ad ogni push su main Netlify esegue la build e pubblica dist/.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

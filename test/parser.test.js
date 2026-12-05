@@ -7,7 +7,7 @@ import {
 } from '../src/lib/parser.js';
 import { ESEMPI, creaDocx } from './esempi.js';
 
-const persone = PERSONE_PREDEFINITE.map((p, i) => ({ ...p, id: `p${i}` }));
+const persone = PERSONE_PREDEFINITE.map((p, i) => ({ ...p, attiva: true, id: `p${i}` }));
 
 async function analizza(mese) {
   const righe = await estraiRigheDocx(await creaDocx(ESEMPI[mese]));
@@ -39,7 +39,7 @@ test('docx: paragrafi annidati, tab e fallback', () => {
 test('Luglio: gruppi, coppia Mamma e Papà, totali coincidenti', async () => {
   const a = await analizza('Luglio');
   assert.equal(a.mese, '2026-07-01');
-  assert.deepEqual(totali(a), { Ale: 4.5, 'Mamma e Papà': 1.5, Franci: 1.5, Ragazzi: 2 });
+  assert.deepEqual(totali(a), { Ale: 4.5, 'Oliviero': 1.5, Franci: 1.5, Ragazzi: 2 });
   assert.equal(a.anomalie.length, 0);
   assert.equal(sommaSpese(a), 1350.5);
   assert.equal(a.giornate.find((g) => g.persona_nome === 'Ragazzi').note, '2 persone');
@@ -70,11 +70,11 @@ test('Settembre: anno 2016, quantità individuale e giorno a cavallo del mese', 
 
 test('Ottobre: totali scritti diversi dalle righe', async () => {
   const a = await analizza('Ottobre');
-  assert.deepEqual(totali(a), { Ale: 2.5, Davide: 1.5, 'Mamma e Papà': 1 });
+  assert.deepEqual(totali(a), { Ale: 2.5, Davide: 1.5, 'Oliviero': 1 });
   const diff = a.anomalie.filter((x) => x.tipo === 'totale_diverso');
   assert.equal(diff.length, 2);
   assert.ok(diff.some((d) => d.proposta.persona === 'Davide' && d.proposta.scritto === 1 && d.proposta.calcolato === 1.5));
-  assert.ok(diff.some((d) => d.proposta.persona === 'Mamma e Papà' && d.proposta.scritto === 2 && d.proposta.calcolato === 1));
+  assert.ok(diff.some((d) => d.proposta.persona === 'Oliviero' && d.proposta.scritto === 2 && d.proposta.calcolato === 1));
 });
 
 test('persona sconosciuta, quantità mancante e riga spesa senza importo', () => {
@@ -109,4 +109,20 @@ test('duplicati tra mesi diversi', async () => {
   const dup = anomalieDuplicatiEsterni(a, [{ persona_id: ale.id, data: '2026-07-17', mese: '2026-07-01' }]);
   assert.equal(dup.length, 1);
   assert.equal(dup[0].proposta.azione, 'rimuovi_giornate');
+});
+
+test('persone disattivate: giornate non importate, senza falsi "totale diverso"', () => {
+  const pers = [
+    { id: 'a', nome: 'Ale', alias: ['ale'] },
+    { id: 'f', nome: 'Franci', alias: ['fra', 'francy'], attiva: false },
+  ];
+  const a = analizzaConteggio(
+    ['DESCRIZIONE:', '01/07/2026 Ale/fra 1g', '02/07/2026 Ale Francy 1/2g 1g', 'TOTALE Ale 2g Fra 1 ½ g'],
+    { nomeFile: 'Conteggi_Luglio_2026.docx', persone: pers },
+  );
+  assert.deepEqual(a.giornate.map((g) => g.persona_nome), ['Ale', 'Ale']);
+  const escl = a.anomalie.filter((x) => x.tipo === 'persona_esclusa');
+  assert.equal(escl.length, 1);
+  assert.match(escl[0].messaggio, /Franci: 1 ½/);
+  assert.ok(!a.anomalie.some((x) => x.tipo === 'totale_diverso'));
 });

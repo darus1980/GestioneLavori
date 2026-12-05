@@ -15,7 +15,7 @@ import {
 const presenti = existsSync(new URL('./fixtures-locali/Conteggi_Luglio_2026.docx', import.meta.url));
 const test = presenti ? testBase : testBase.skip;
 
-const persone = PERSONE_PREDEFINITE.map((p, i) => ({ ...p, id: `p${i}` }));
+const persone = PERSONE_PREDEFINITE.map((p, i) => ({ ...p, attiva: true, id: `p${i}` }));
 const fixture = (m) => new URL(`./fixtures-locali/Conteggi_${m}_2026.docx`, import.meta.url);
 
 async function analizza(mese) {
@@ -28,7 +28,7 @@ const sommaSpese = (a) => a.spese.reduce((s, x) => s + x.importo, 0);
 test('Luglio: totali e spese coincidono con quelli scritti', async () => {
   const a = await analizza('Luglio');
   assert.equal(a.mese, '2026-07-01');
-  assert.deepEqual(totali(a), { Ale: 10, 'Mamma e Papà': 1.5, Franci: 1.5, Ragazzi: 2 });
+  assert.deepEqual(totali(a), { Ale: 10, 'Oliviero': 1.5, Franci: 1.5, Ragazzi: 2 });
   assert.equal(a.anomalie.length, 0);
   assert.equal(sommaSpese(a), 1065);
   const ragazzi = a.giornate.find((g) => g.persona_nome === 'Ragazzi');
@@ -61,7 +61,7 @@ test('Settembre: anno 2016, quantità individuale e giorno a cavallo del mese', 
 
 test('Ottobre: totali scritti diversi dalle righe', async () => {
   const a = await analizza('Ottobre');
-  assert.deepEqual(totali(a), { Ale: 9, Davide: 2.5, 'Mamma e Papà': 4 });
+  assert.deepEqual(totali(a), { Ale: 9, Davide: 2.5, 'Oliviero': 4 });
   const diff = a.anomalie.filter((x) => x.tipo === 'totale_diverso');
   assert.equal(diff.length, 2);
   assert.ok(diff.some((d) => d.proposta.persona === 'Davide' && d.proposta.scritto === 1.5 && d.proposta.calcolato === 2.5));
@@ -113,9 +113,13 @@ test('file reali — flusso completo: importazione, approvazioni, riepilogo e co
   const r = calcolaRiepilogo(dati);
   assert.equal(r.totali.spese, 4200);
   assert.equal(r.totali.manodopera, 35.5 * 200);
-  assert.equal(r.totali.giornate, 56);
+  // Franci (3g) e Ragazzi (2g) sono disattivati: le loro giornate non si importano
+  assert.equal(r.totali.giornate, 51);
+  assert.ok(!r.persone.some((p) => (p.nome === 'Franci' || p.nome === 'Ragazzi') && p.giornate > 0));
+  assert.equal(dati.anomalie.filter((x) => x.tipo === 'persona_esclusa').length, 4);
+  assert.ok(!dati.anomalie.some((x) => x.tipo === 'totale_diverso' && /Franci|Ragazzi/.test(x.messaggio)));
   assert.deepEqual(r.mesi.map((m) => m.mese), ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']);
-  assert.equal(r.persone.find((p) => p.nome === 'Mamma e Papà').giornate, 5.5);
+  assert.equal(r.persone.find((p) => p.nome === 'Oliviero').giornate, 5.5);
   assert.ok(r.tariffeMancanti.includes('Davide'));
   assert.equal(r.categorie[0].categoria, 'Smaltimento macerie');
 });
