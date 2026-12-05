@@ -10,8 +10,9 @@ const EMAIL_DEMO = 'demo@esempio.it';
 
 function statoIniziale() {
   return {
-    persone: PERSONE_PREDEFINITE.map((p) => ({ id: uuid(), nome: p.nome, alias: [...p.alias], gruppo: p.gruppo, tariffa_giornaliera: 0, attiva: p.attiva !== false, note: null })),
+    persone: PERSONE_PREDEFINITE.map((p) => ({ id: uuid(), nome: p.nome, alias: [...p.alias], gruppo: p.gruppo, socio: !!p.socio, tariffa_giornaliera: 0, attiva: p.attiva !== false, note: null })),
     importazioni: [], giornate: [], spese: [], anomalie: [], file: {},
+    pagamenti: [], impostazioni: { valore_giornata_soci: 0 },
     membri: [{ email: EMAIL_DEMO, ruolo: 'admin', nome: 'Utente demo' }],
   };
 }
@@ -39,8 +40,10 @@ export function creaDemoStore({ persistente = true } = {}) {
     azzera() { db = statoIniziale(); salva(); },
 
     async caricaTutto() {
-      const { persone, importazioni, giornate, spese, anomalie } = copia(db);
-      return { persone, importazioni, giornate, spese, anomalie };
+      db.pagamenti ||= [];
+      db.impostazioni ||= { valore_giornata_soci: 0 };
+      const { persone, importazioni, giornate, spese, anomalie, pagamenti, impostazioni } = copia(db);
+      return { persone, importazioni, giornate, spese, anomalie, pagamenti, impostazioni };
     },
 
     async caricaFile(mese, file) {
@@ -171,7 +174,7 @@ export function creaDemoStore({ persistente = true } = {}) {
       if (p.id) Object.assign(db.persone.find((x) => x.id === p.id), p);
       else {
         if (db.persone.some((x) => x.nome === p.nome)) throw new Error('Esiste già una persona con questo nome');
-        db.persone.push({ alias: [], gruppo: false, tariffa_giornaliera: 0, attiva: true, note: null, ...p, id: uuid() });
+        db.persone.push({ alias: [], gruppo: false, socio: false, tariffa_giornaliera: 0, attiva: true, note: null, ...p, id: uuid() });
       }
       salva();
     },
@@ -180,6 +183,16 @@ export function creaDemoStore({ persistente = true } = {}) {
       db.giornate.forEach((g) => { if (g.persona_id === id) g.persona_id = null; });
       salva();
     },
+
+    async salvaPagamento(pg) {
+      if (pg.da_persona_id === pg.a_persona_id) throw new Error('Chi paga e chi riceve devono essere persone diverse');
+      db.pagamenti ||= [];
+      if (pg.id) Object.assign(db.pagamenti.find((x) => x.id === pg.id), pg);
+      else db.pagamenti.push({ note: null, ...pg, id: uuid(), creato_da: EMAIL_DEMO, created_at: adesso() });
+      salva();
+    },
+    async eliminaPagamento(id) { db.pagamenti = (db.pagamenti || []).filter((p) => p.id !== id); salva(); },
+    async salvaImpostazione(chiave, valore) { db.impostazioni = { ...(db.impostazioni || {}), [chiave]: valore }; salva(); },
 
     async membri() { return copia(db.membri); },
     async salvaMembro(m) {

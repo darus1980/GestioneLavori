@@ -13,6 +13,7 @@ calcola i riepiloghi per mese, per persona e per categoria di spesa.
 | **Importa** | Trascini uno o più `.docx`: l'app li legge e mostra un'**anteprima** (giornate, spese, totali calcolati vs. totale scritto, segnalazioni). Nulla viene salvato finché non premi "Salva nel database". Reimportare un mese lo sostituisce (con conferma). Il file originale viene archiviato. |
 | **Mesi** | Dettaglio di ogni mese; aggiunta / modifica / eliminazione manuale di giornate e spese; download del file originale |
 | **Segnalazioni** | Possibili errori trovati nei file, con la correzione proposta. **I dati restano come scritti finché un amministratore non approva.** |
+| **Soci** | Registro delle **giornate pagate da un socio a un altro** (chi, a chi, quante, valore della giornata): saldo per socio e totali "chi ha pagato chi". Il valore della giornata si imposta qui (solo admin) e resta salvato su ogni pagamento |
 | **Persone** | Anagrafica, **tariffa giornaliera** (mezza giornata = metà), nomi alternativi usati nei file |
 | **Membri** | (solo admin) chi può accedere e con quale ruolo |
 

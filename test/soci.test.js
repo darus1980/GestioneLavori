@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calcolaSoci, importoPagamento } from '../src/lib/soci.js';
+import { creaDemoStore } from '../src/data/demoStore.js';
+
+const persone = [
+  { id: 'ale', nome: 'Ale', socio: true },
+  { id: 'oli', nome: 'Oliviero', socio: true },
+  { id: 'dav', nome: 'Davide', socio: true },
+  { id: 'besa', nome: 'Besa', socio: false },
+];
+const giornate = [
+  { persona_id: 'ale', data: '2026-07-01', quantita: 1 },
+  { persona_id: 'ale', data: '2026-08-01', quantita: 0.5 },
+  { persona_id: 'oli', data: '2026-07-10', quantita: 0.5 },
+  { persona_id: 'besa', data: '2026-08-19', quantita: 1 },
+];
+const pagamenti = [
+  { id: 1, data: '2026-11-01', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 3, valore_giornata: 100 },
+  { id: 2, data: '2026-11-15', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 0.5, valore_giornata: 100 },
+  { id: 3, data: '2026-11-20', da_persona_id: 'dav', a_persona_id: 'ale', giornate: 2, valore_giornata: 90 },
+];
+
+test('importo = giornate × valore della giornata', () => {
+  assert.equal(importoPagamento({ giornate: 2.5, valore_giornata: 80 }), 200);
+});
+
+test('saldo per socio e per coppia', () => {
+  const r = calcolaSoci({ persone, giornate, pagamenti });
+  const s = Object.fromEntries(r.soci.map((x) => [x.nome, x]));
+  assert.deepEqual(Object.keys(s).sort(), ['Ale', 'Davide', 'Oliviero']); // Besa non è socio
+  assert.equal(s.Ale.lavorate, 1.5);
+  assert.equal(s.Ale.ricevuteGiornate, 5.5);
+  assert.equal(s.Ale.ricevuteEuro, 530);
+  assert.equal(s.Ale.saldo, 530);
+  assert.equal(s.Oliviero.pagateEuro, 350);
+  assert.equal(s.Oliviero.saldo, -350);
+  assert.equal(s.Davide.saldo, -180);
+  assert.equal(r.totaleEuro, 530);
+  assert.deepEqual(r.coppie.map((c) => [c.da, c.a, c.giornate, c.euro, c.pagamenti]), [['Oliviero', 'Ale', 3.5, 350, 2], ['Davide', 'Ale', 2, 180, 1]]);
+  assert.equal(r.pagamenti[0].id, 3); // più recente in cima
+});
+
+test('filtro per periodo', () => {
+  const r = calcolaSoci({ persone, giornate, pagamenti }, { da: '2026-11-10', a: '2026-11-30' });
+  assert.equal(r.totaleEuro, 230);
+  assert.equal(r.soci.find((x) => x.nome === 'Ale').lavorate, 0);
+});
+
+test('demo: registrazione, modifica ed eliminazione di un pagamento', async () => {
+  const store = creaDemoStore({ persistente: false });
+  let d = await store.caricaTutto();
+  const ale = d.persone.find((p) => p.nome === 'Ale');
+  const oli = d.persone.find((p) => p.nome === 'Oliviero');
+  assert.ok(ale.socio && oli.socio);
+  await store.salvaImpostazione('valore_giornata_soci', 120);
+  await store.salvaPagamento({ data: '2026-12-01', da_persona_id: oli.id, a_persona_id: ale.id, giornate: 2, valore_giornata: 120 });
+  await assert.rejects(store.salvaPagamento({ data: '2026-12-01', da_persona_id: ale.id, a_persona_id: ale.id, giornate: 1, valore_giornata: 120 }), /diverse/);
+  d = await store.caricaTutto();
+  assert.equal(d.impostazioni.valore_giornata_soci, 120);
+  assert.equal(d.pagamenti.length, 1);
+  await store.salvaPagamento({ ...d.pagamenti[0], giornate: 1.5 });
+  d = await store.caricaTutto();
+  assert.equal(calcolaSoci(d).totaleEuro, 180);
+  await store.eliminaPagamento(d.pagamenti[0].id);
+  assert.equal((await store.caricaTutto()).pagamenti.length, 0);
+});

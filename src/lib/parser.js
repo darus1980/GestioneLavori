@@ -20,12 +20,12 @@ export const MESI = [
 
 /** Persone predefinite (ricavate dai conteggi di luglio-ottobre 2026). */
 export const PERSONE_PREDEFINITE = [
-  { nome: 'Ale', alias: ['ale', 'alessandro'], gruppo: false },
-  { nome: 'Davide', alias: ['davide'], gruppo: false },
+  { nome: 'Ale', alias: ['ale', 'alessandro'], gruppo: false, socio: true },
+  { nome: 'Davide', alias: ['davide'], gruppo: false, socio: true },
   // Franci e Ragazzi restano in anagrafica ma disattivati: le loro giornate non si conteggiano.
   { nome: 'Franci', alias: ['fra', 'franci', 'francy'], gruppo: false, attiva: false },
   // nei file "mamma/papa" indica Oliviero: una sola giornata anche se compaiono entrambi
-  { nome: 'Oliviero', alias: ['oliviero', 'mamma', 'papa'], gruppo: false },
+  { nome: 'Oliviero', alias: ['oliviero', 'mamma', 'papa'], gruppo: false, socio: true },
   { nome: 'Ragazzi', alias: ['ragazzi', 'ragazzo'], gruppo: true, attiva: false },
   { nome: 'Besa', alias: ['besa'], gruppo: false },
   { nome: 'Leo', alias: ['leo'], gruppo: false },

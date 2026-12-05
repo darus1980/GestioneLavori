@@ -8,6 +8,7 @@ import { vistaElencoMesi, vistaMese } from './ui/mesi.js';
 import { vistaPersone } from './ui/persone.js';
 import { vistaAnomalie } from './ui/anomalie.js';
 import { vistaMembri } from './ui/membri.js';
+import { vistaSoci } from './ui/soci.js';
 
 const radice = document.getElementById('app');
 const modoDemo = new URLSearchParams(location.search).has('demo');
@@ -16,7 +17,7 @@ const app = {
   store: null,
   sessione: null,
   ruolo: null,
-  dati: { persone: [], importazioni: [], giornate: [], spese: [], anomalie: [] },
+  dati: { persone: [], importazioni: [], giornate: [], spese: [], anomalie: [], pagamenti: [], impostazioni: {} },
   riepilogo: null,
   get puoScrivere() { return this.ruolo === 'admin' || this.ruolo === 'editor'; },
   get isAdmin() { return this.ruolo === 'admin'; },
@@ -55,6 +56,7 @@ const VOCI = [
   { id: 'importa', testo: 'Importa', icona: '⬆', serve: 'scrivere' },
   { id: 'mesi', testo: 'Mesi', icona: '📅' },
   { id: 'anomalie', testo: 'Segnalazioni', icona: '⚠' },
+  { id: 'soci', testo: 'Soci', icona: '🤝' },
   { id: 'persone', testo: 'Persone', icona: '👷' },
   { id: 'membri', testo: 'Membri', icona: '🔑', serve: 'admin' },
 ];
@@ -75,6 +77,7 @@ function disegnaApp() {
     case 'importa': contenuto = vistaImporta(app); break;
     case 'mesi': contenuto = param ? vistaMese(app, param) : vistaElencoMesi(app); break;
     case 'anomalie': contenuto = vistaAnomalie(app); break;
+    case 'soci': contenuto = vistaSoci(app); break;
     case 'persone': contenuto = vistaPersone(app); break;
     case 'membri': contenuto = app.isAdmin ? vistaMembri(app) : vistaRiepilogo(app); break;
     default: contenuto = vistaRiepilogo(app);

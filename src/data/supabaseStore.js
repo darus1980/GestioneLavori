@@ -55,14 +55,17 @@ export function creaSupabaseStore({ url, chiave }) {
 
     // --- lettura ------------------------------------------------------------
     async caricaTutto() {
-      const [persone, importazioni, giornate, spese, anomalie] = await Promise.all([
+      const [persone, importazioni, giornate, spese, anomalie, pagamenti, righeImpostazioni] = await Promise.all([
         tutte('cantiere_persone', 'nome'),
         tutte('cantiere_importazioni', 'mese'),
         tutte('cantiere_giornate', 'data'),
         tutte('cantiere_spese', 'mese'),
         tutte('cantiere_anomalie', 'created_at'),
+        tutte('cantiere_pagamenti_soci', 'data'),
+        ok(await sb.from('cantiere_impostazioni').select('*')),
       ]);
-      return { persone, importazioni, giornate, spese, anomalie };
+      const impostazioni = Object.fromEntries(righeImpostazioni.map((r) => [r.chiave, r.valore]));
+      return { persone, importazioni, giornate, spese, anomalie, pagamenti, impostazioni };
     },
 
     // --- importazione ---------------------------------------------------------
@@ -111,6 +114,17 @@ export function creaSupabaseStore({ url, chiave }) {
       else ok(await sb.from('cantiere_persone').insert(campi));
     },
     async eliminaPersona(id) { ok(await sb.from('cantiere_persone').delete().eq('id', id)); },
+
+    // --- pagamenti tra soci e impostazioni ------------------------------------
+    async salvaPagamento(pg) {
+      const { id, ...campi } = pg;
+      if (id) ok(await sb.from('cantiere_pagamenti_soci').update(campi).eq('id', id));
+      else ok(await sb.from('cantiere_pagamenti_soci').insert(campi));
+    },
+    async eliminaPagamento(id) { ok(await sb.from('cantiere_pagamenti_soci').delete().eq('id', id)); },
+    async salvaImpostazione(chiave, valore) {
+      ok(await sb.from('cantiere_impostazioni').upsert({ chiave, valore, updated_at: new Date().toISOString() }));
+    },
 
     // --- membri -------------------------------------------------------------
     async membri() { return ok(await sb.from('cantiere_membri').select('*').order('email')); },

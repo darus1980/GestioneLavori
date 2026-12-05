@@ -8,6 +8,7 @@ async function modificaPersona(app, p = null) {
     campo('Tariffa giornaliera (€)', h('input', { type: 'number', name: 'tariffa', min: '0', step: '0.01', value: p?.tariffa_giornaliera ?? 0 }), 'Costo di una giornata intera; mezza giornata = metà. 0 se non pagato.'),
     campo('Nomi nei file', h('input', { type: 'text', name: 'alias', value: (p?.alias || []).join(', ') }), 'Separati da virgola, es: fra, franci, francy. Maiuscole e accenti non contano.'),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'gruppo', checked: p?.gruppo }), ' È un gruppo / una coppia (es. "Ragazzi")'),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'socio', checked: p?.socio }), ' Socio (compare nella pagina "Soci" per i pagamenti di giornate)'),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'attiva', checked: p ? p.attiva !== false : true }), ' Attiva (se la disattivi, le sue giornate nei file importati non vengono conteggiate)'),
     campo('Note', h('input', { type: 'text', name: 'note', value: p?.note || '' })),
   );
@@ -21,7 +22,7 @@ async function modificaPersona(app, p = null) {
         const alias = [...new Set(String(f.get('alias')).split(',').map(normalizzaNome).filter(Boolean))];
         const dati = {
           nome: f.get('nome').trim(), tariffa_giornaliera: Number(f.get('tariffa')) || 0, alias,
-          gruppo: f.get('gruppo') === 'on', attiva: f.get('attiva') === 'on', note: f.get('note') || null,
+          gruppo: f.get('gruppo') === 'on', socio: f.get('socio') === 'on', attiva: f.get('attiva') === 'on', note: f.get('note') || null,
         };
         // un nome alternativo non può appartenere a due persone
         const conflitto = app.dati.persone.find((x) => x.id !== p?.id && alias.some((a) => (x.alias || []).includes(a)));
@@ -47,7 +48,7 @@ export function vistaPersone(app) {
       h('tbody', app.dati.persone.map((p) => {
         const s = stat.get(p.id);
         return h('tr', { class: p.attiva === false ? 'riga-spenta' : '' },
-          h('td', p.nome, p.gruppo && badge('gruppo', 'neutro'), p.attiva === false && badge('non attiva', 'neutro')),
+          h('td', p.nome, p.socio && badge('socio', 'ok'), p.gruppo && badge('gruppo', 'neutro'), p.attiva === false && badge('non attiva', 'neutro')),
           h('td', { class: 'muto' }, (p.alias || []).join(', ')),
           h('td', { class: 'num' }, Number(p.tariffa_giornaliera) ? euro(p.tariffa_giornaliera) : h('span', { class: 'testo-avviso' }, 'non impostata')),
           h('td', { class: 'num' }, s ? formattaGiorni(s.giornate) : '–'),
