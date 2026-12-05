@@ -54,7 +54,7 @@ export function modale(titolo, contenuto, azioni = []) {
       h('div', { class: 'modale-testa' }, h('h3', titolo), h('button', { class: 'btn-icona', 'aria-label': 'Chiudi', onclick: () => chiudi(null) }, '×')),
       h('div', { class: 'modale-corpo' }, contenuto),
       h('div', { class: 'modale-azioni' },
-        azioni.map((a) => h('button', { class: `btn ${a.classe || ''}`, type: a.tipo || 'button', onclick: () => a.onclick ? a.onclick(chiudi) : chiudi(a.valore ?? true) }, a.testo))),
+        azioni.filter(Boolean).map((a) => h('button', { class: `btn ${a.classe || ''}`, type: a.tipo || 'button', onclick: () => a.onclick ? a.onclick(chiudi) : chiudi(a.valore ?? true) }, a.testo))),
     );
     sfondo.append(box);
     document.body.append(sfondo);

@@ -14,6 +14,16 @@ function selectSocio(nome, soci, valore) {
     soci.map((p) => h('option', { value: p.id, selected: p.id === valore }, p.nome)));
 }
 
+/** Chiede conferma ed elimina un pagamento. Ritorna true se eliminato. */
+async function eliminaPagamento(app, p, bottone) {
+  const nomi = new Map(app.dati.persone.map((x) => [x.id, x.nome]));
+  const testo = `${formattaData(p.data)} · ${nomi.get(p.da_persona_id)} → ${nomi.get(p.a_persona_id)}, ${formattaGiorni(Number(p.giornate))} (${euro(importoPagamento(p))}). L'operazione non si può annullare.`;
+  if (!(await conferma('Eliminare il pagamento?', testo, 'Elimina', true))) return false;
+  const ok = await conAttesa(bottone, async () => { await app.store.eliminaPagamento(p.id); return true; });
+  if (ok) { await app.ricarica(); toast('Pagamento eliminato'); }
+  return !!ok;
+}
+
 async function modificaPagamento(app, pg = null) {
   const soci = app.dati.persone.filter((p) => p.socio || p.id === pg?.da_persona_id || p.id === pg?.a_persona_id);
   // proposta: chi paga è il socio con meno giornate, chi riceve quello con più giornate
@@ -38,6 +48,10 @@ async function modificaPagamento(app, pg = null) {
   aggiorna();
 
   await modale(pg ? 'Modifica pagamento' : 'Registra un pagamento di giornate', form, [
+    pg && {
+      testo: '🗑 Elimina', classe: 'btn-pericolo-testo',
+      onclick: async (chiudi) => { chiudi(false); await eliminaPagamento(app, pg); },
+    },
     { testo: 'Annulla', valore: false },
     {
       testo: 'Salva', classe: 'btn-primario',
@@ -110,24 +124,18 @@ export function vistaSoci(app) {
       !r.pagamenti.length
         ? h('p', { class: 'muto' }, 'Nessun pagamento registrato.')
         : h('div', { class: 'tabella-scroll' }, h('table', { class: 'tabella' },
-          h('thead', h('tr', h('th', 'Data'), h('th', 'Chi paga'), h('th', 'A chi'), h('th', { class: 'num' }, 'Giornate'), h('th', { class: 'num' }, '€ / giorno'), h('th', { class: 'num' }, 'Importo'), h('th', 'Note'), scrivere && h('th', ''))),
+          h('thead', h('tr', scrivere && h('th', ''), h('th', 'Data'), h('th', 'Chi paga'), h('th', 'A chi'), h('th', { class: 'num' }, 'Giornate'), h('th', { class: 'num' }, '€ / giorno'), h('th', { class: 'num' }, 'Importo'), h('th', 'Note'))),
           h('tbody', r.pagamenti.map((p) => h('tr',
+            scrivere && h('td', { class: 'azioni-riga' },
+              h('button', { class: 'btn-icona', title: 'Modifica', 'aria-label': 'Modifica pagamento', onclick: () => modificaPagamento(app, p) }, '✎'),
+              h('button', { class: 'btn-icona', title: 'Elimina', 'aria-label': 'Elimina pagamento', onclick: (e) => eliminaPagamento(app, p, e.currentTarget) }, '🗑')),
             h('td', formattaData(p.data)),
             h('td', nomi.get(p.da_persona_id) || '?'),
             h('td', nomi.get(p.a_persona_id) || '?'),
             h('td', { class: 'num' }, formattaGiorni(Number(p.giornate))),
             h('td', { class: 'num' }, euro(p.valore_giornata)),
             h('td', { class: 'num forte' }, euro(importoPagamento(p))),
-            h('td', { class: 'muto' }, p.note || ''),
-            scrivere && h('td', { class: 'azioni-riga' },
-              h('button', { class: 'btn-icona', title: 'Modifica', 'aria-label': 'Modifica pagamento', onclick: () => modificaPagamento(app, p) }, '✎'),
-              h('button', {
-                class: 'btn-icona', title: 'Elimina', 'aria-label': 'Elimina pagamento',
-                onclick: async (e) => {
-                  if (!(await conferma('Eliminare il pagamento?', `${nomi.get(p.da_persona_id)} → ${nomi.get(p.a_persona_id)}, ${formattaGiorni(Number(p.giornate))} (${euro(importoPagamento(p))}).`, 'Elimina', true))) return;
-                  await conAttesa(e.currentTarget, async () => { await app.store.eliminaPagamento(p.id); await app.ricarica(); toast('Pagamento eliminato'); });
-                },
-              }, '🗑'))))))),
+            h('td', { class: 'muto' }, p.note || '')))))),
     ),
   );
 }
