@@ -39,3 +39,12 @@ test('xlsx valido: fogli, numeri come numeri, testo con caratteri speciali', asy
   assert.match(spese, /<c r="E4" s="2"><v>100<\/v><\/c>/);
   assert.ok(zip.file('xl/styles.xml'));
 });
+
+test('foglio "Dare e avere" quando il valore della giornata è impostato', () => {
+  const d = { ...dati, impostazioni: { valore_giornata_soci: 150 } };
+  const f = fogliCantiere(d, calcolaRiepilogo(d));
+  const da = f.find((x) => x.nome === 'Dare e avere');
+  assert.ok(da);
+  // Ale 1g, Oliviero 0,5g: parte uguale 0,75 → Ale +37,50 €, meno 300 € già ricevuti
+  assert.deepEqual(da.righe[0], ['Ale', 1, 0.25, 37.5, 300, 0, -262.5]);
+});

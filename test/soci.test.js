@@ -65,3 +65,26 @@ test('demo: registrazione, modifica ed eliminazione di un pagamento', async () =
   await store.eliminaPagamento(d.pagamenti[0].id);
   assert.equal((await store.caricaTutto()).pagamenti.length, 0);
 });
+
+test('dare e avere: parti uguali, al netto dei pagamenti fatti', () => {
+  // giornate reali luglio-ottobre: Ale 35,5 · Davide 6 · Oliviero 5,5 (totale 47)
+  const gg = [
+    { persona_id: 'ale', data: '2026-07-01', quantita: 35.5 },
+    { persona_id: 'dav', data: '2026-07-01', quantita: 6 },
+    { persona_id: 'oli', data: '2026-07-01', quantita: 5.5 },
+  ];
+  const base = { persone, giornate: gg, impostazioni: { valore_giornata_soci: 150 } };
+  let c = calcolaSoci({ ...base, pagamenti: [] }).conguaglio;
+  const n = (r, nome) => r.conti.find((x) => x.nome === nome).residuo;
+  assert.equal(n(c, 'Ale'), 2975);
+  assert.equal(n(c, 'Davide'), -1450);
+  assert.equal(n(c, 'Oliviero'), -1525);
+  assert.deepEqual(c.saldare.map((s) => [s.da, s.a, s.euro]), [['Oliviero', 'Ale', 1525], ['Davide', 'Ale', 1450]]);
+
+  // Oliviero ha già pagato 4 giornate ad Ale
+  c = calcolaSoci({ ...base, pagamenti: [{ data: '2026-12-01', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 4, valore_giornata: 150 }] }).conguaglio;
+  assert.equal(n(c, 'Ale'), 2375);
+  assert.equal(n(c, 'Oliviero'), -925);
+  assert.equal(n(c, 'Davide'), -1450);
+  assert.ok(Math.abs(c.conti.reduce((t, x) => t + x.residuo, 0)) < 0.02);
+});

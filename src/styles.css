@@ -244,3 +244,9 @@ input, select, textarea {
   .scheda { padding: 12px; }
   .utente .muto { display: none; }
 }
+
+/* Soci · dare e avere */
+.testo-credito { color: var(--ok); font-weight: 600; }
+.testo-debito { color: var(--errore); font-weight: 600; }
+.lista-saldare { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-saldare li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: var(--raggio); background: var(--info-sfondo, #eef3f7); }

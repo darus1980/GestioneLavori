@@ -57,6 +57,18 @@ export function fogliCantiere(dati, riepilogo, oggi = new Date()) {
 
   const s = calcolaSoci(dati);
   const soci = s.soci.filter((x) => x.socio || x.pagateGiornate || x.ricevuteGiornate);
+  const c = s.conguaglio;
+  if (c.conti.length >= 2 && c.valore) {
+    fogli.push({
+      nome: 'Dare e avere', titolo: titolo(`Dare e avere tra soci · ${c.valore} € a giornata · parte uguale ${Math.round(c.quota * 100) / 100} giornate a testa`),
+      colonne: [{ titolo: 'Socio', larghezza: 16 }, { titolo: 'Lavorate', tipo: 'giornate' }, { titolo: 'Differenza (giornate)', tipo: 'giornate', larghezza: 20 }, { titolo: 'Spettanza', tipo: 'euro', larghezza: 14 }, { titolo: 'Già ricevuti', tipo: 'euro', larghezza: 14 }, { titolo: 'Già pagati', tipo: 'euro', larghezza: 14 }, { titolo: 'Da ricevere (+) / da pagare (−)', tipo: 'euro', larghezza: 30 }],
+      righe: [
+        ...c.conti.map((x) => [x.nome, x.lavorate, Math.round(x.differenza * 100) / 100, x.spettanza, x.ricevuteEuro, x.pagateEuro, x.residuo]),
+        [], ['Per chiudere i conti'],
+        ...c.saldare.map((x) => [`${x.da} paga ad ${x.a}`, null, null, null, null, null, x.euro]),
+      ],
+    });
+  }
   if (soci.length) {
     fogli.push({
       nome: 'Soci', titolo: titolo('Soci · giornate pagate'),

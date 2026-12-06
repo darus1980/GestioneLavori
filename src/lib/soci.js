@@ -48,10 +48,42 @@ export function calcolaSoci(dati, periodo = {}) {
     saldo: arrotonda(s.ricevuteEuro - s.pagateEuro),
   })).sort((x, y) => y.lavorate - x.lavorate || x.nome.localeCompare(y.nome));
 
+  // --- Dare e avere -----------------------------------------------------------
+  // Il lavoro dei soci si divide in parti uguali: chi ha fatto più giornate
+  // della sua parte è in credito, chi ne ha fatte meno è in debito.
+  // I pagamenti già registrati riducono crediti e debiti.
+  const valore = Number(periodo.valoreGiornata ?? dati.impostazioni?.valore_giornata_soci) || 0;
+  const veriSoci = elenco.filter((s) => s.socio);
+  const totGiornate = veriSoci.reduce((t, s) => t + s.lavorate, 0);
+  const quota = veriSoci.length ? totGiornate / veriSoci.length : 0;
+  const conti = veriSoci.map((s) => {
+    const differenza = s.lavorate - quota;
+    const spettanza = arrotonda(differenza * valore);
+    // credito residuo: quanto gli spetta, meno quanto ha già ricevuto, più quanto ha già pagato
+    const residuo = arrotonda(spettanza - s.ricevuteEuro + s.pagateEuro);
+    return { id: s.id, nome: s.nome, lavorate: s.lavorate, quota, differenza, spettanza, ricevuteEuro: s.ricevuteEuro, pagateEuro: s.pagateEuro, residuo };
+  });
+
+  // chi paga chi per chiudere i conti: i debiti più grandi saldano i crediti più grandi
+  const creditori = conti.filter((c) => c.residuo > 0.004).map((c) => ({ nome: c.nome, id: c.id, resto: c.residuo })).sort((a, b) => b.resto - a.resto);
+  const debitori = conti.filter((c) => c.residuo < -0.004).map((c) => ({ nome: c.nome, id: c.id, resto: -c.residuo })).sort((a, b) => b.resto - a.resto);
+  const saldare = [];
+  for (const d of debitori) {
+    for (const c of creditori) {
+      if (d.resto < 0.005) break;
+      if (c.resto < 0.005) continue;
+      const imp = arrotonda(Math.min(d.resto, c.resto));
+      saldare.push({ da: d.nome, da_id: d.id, a: c.nome, a_id: c.id, euro: imp, giornate: valore ? imp / valore : 0 });
+      d.resto = arrotonda(d.resto - imp);
+      c.resto = arrotonda(c.resto - imp);
+    }
+  }
+
   return {
     soci: elenco,
     coppie: [...coppie.values()].map((c) => ({ ...c, euro: arrotonda(c.euro) })).sort((x, y) => y.euro - x.euro),
     pagamenti: [...pagamenti].sort((x, y) => (y.data || '').localeCompare(x.data || '') || (y.created_at || '').localeCompare(x.created_at || '')),
     totaleEuro: arrotonda(pagamenti.reduce((s, p) => s + importoPagamento(p), 0)),
+    conguaglio: { valore, totGiornate, quota, conti, saldare },
   };
 }
