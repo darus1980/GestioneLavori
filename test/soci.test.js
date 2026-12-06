@@ -16,13 +16,14 @@ const giornate = [
   { persona_id: 'besa', data: '2026-08-19', quantita: 1 },
 ];
 const pagamenti = [
-  { id: 1, data: '2026-11-01', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 3, valore_giornata: 100 },
-  { id: 2, data: '2026-11-15', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 0.5, valore_giornata: 100 },
-  { id: 3, data: '2026-11-20', da_persona_id: 'dav', a_persona_id: 'ale', giornate: 2, valore_giornata: 90 },
+  { id: 1, data: '2026-11-01', da_persona_id: 'oli', a_persona_id: 'ale', importo: 300 },
+  { id: 2, data: '2026-11-15', da_persona_id: 'oli', a_persona_id: 'ale', importo: 50 },
+  { id: 3, data: '2026-11-20', da_persona_id: 'dav', a_persona_id: 'ale', importo: 180 },
 ];
 
-test('importo = giornate × valore della giornata', () => {
-  assert.equal(importoPagamento({ giornate: 2.5, valore_giornata: 80 }), 200);
+test('importo del pagamento in euro, arrotondato al centesimo', () => {
+  assert.equal(importoPagamento({ importo: '120.456' }), 120.46);
+  assert.equal(importoPagamento({}), 0);
 });
 
 test('saldo per socio e per coppia', () => {
@@ -30,14 +31,13 @@ test('saldo per socio e per coppia', () => {
   const s = Object.fromEntries(r.soci.map((x) => [x.nome, x]));
   assert.deepEqual(Object.keys(s).sort(), ['Ale', 'Davide', 'Oliviero']); // Besa non è socio
   assert.equal(s.Ale.lavorate, 1.5);
-  assert.equal(s.Ale.ricevuteGiornate, 5.5);
   assert.equal(s.Ale.ricevuteEuro, 530);
   assert.equal(s.Ale.saldo, 530);
   assert.equal(s.Oliviero.pagateEuro, 350);
   assert.equal(s.Oliviero.saldo, -350);
   assert.equal(s.Davide.saldo, -180);
   assert.equal(r.totaleEuro, 530);
-  assert.deepEqual(r.coppie.map((c) => [c.da, c.a, c.giornate, c.euro, c.pagamenti]), [['Oliviero', 'Ale', 3.5, 350, 2], ['Davide', 'Ale', 2, 180, 1]]);
+  assert.deepEqual(r.coppie.map((c) => [c.da, c.a, c.euro, c.pagamenti]), [['Oliviero', 'Ale', 350, 2], ['Davide', 'Ale', 180, 1]]);
   assert.equal(r.pagamenti[0].id, 3); // più recente in cima
 });
 
@@ -54,12 +54,12 @@ test('demo: registrazione, modifica ed eliminazione di un pagamento', async () =
   const oli = d.persone.find((p) => p.nome === 'Oliviero');
   assert.ok(ale.socio && oli.socio);
   await store.salvaImpostazione('valore_giornata_soci', 120);
-  await store.salvaPagamento({ data: '2026-12-01', da_persona_id: oli.id, a_persona_id: ale.id, giornate: 2, valore_giornata: 120 });
-  await assert.rejects(store.salvaPagamento({ data: '2026-12-01', da_persona_id: ale.id, a_persona_id: ale.id, giornate: 1, valore_giornata: 120 }), /diverse/);
+  await store.salvaPagamento({ data: '2026-12-01', da_persona_id: oli.id, a_persona_id: ale.id, importo: 240 });
+  await assert.rejects(store.salvaPagamento({ data: '2026-12-01', da_persona_id: ale.id, a_persona_id: ale.id, importo: 120 }), /diverse/);
   d = await store.caricaTutto();
   assert.equal(d.impostazioni.valore_giornata_soci, 120);
   assert.equal(d.pagamenti.length, 1);
-  await store.salvaPagamento({ ...d.pagamenti[0], giornate: 1.5 });
+  await store.salvaPagamento({ ...d.pagamenti[0], importo: 180 });
   d = await store.caricaTutto();
   assert.equal(calcolaSoci(d).totaleEuro, 180);
   await store.eliminaPagamento(d.pagamenti[0].id);
@@ -81,8 +81,19 @@ test('dare e avere: parti uguali, al netto dei pagamenti fatti', () => {
   assert.equal(n(c, 'Oliviero'), -1525);
   assert.deepEqual(c.saldare.map((s) => [s.da, s.a, s.euro]), [['Oliviero', 'Ale', 1525], ['Davide', 'Ale', 1450]]);
 
-  // Oliviero ha già pagato 4 giornate ad Ale
-  c = calcolaSoci({ ...base, pagamenti: [{ data: '2026-12-01', da_persona_id: 'oli', a_persona_id: 'ale', giornate: 4, valore_giornata: 150 }] }).conguaglio;
+  // regola 150 € = 3 quote da 50 €: Ale riceve 100 € netti per ogni sua giornata
+  const ale = c.conti.find((x) => x.nome === 'Ale');
+  assert.equal(c.quotaEuro, 50);
+  assert.equal(ale.daRicevere, 3550); // 35,5 × 50 × 2
+  assert.equal(ale.daDare, 575); // (6 + 5,5) × 50
+  // coppia per coppia, prima di compensare
+  const cp = Object.fromEntries(c.perCoppia.map((p) => [`${p.a}-${p.b}`, p]));
+  assert.deepEqual([cp['Ale-Davide'].paga, cp['Ale-Davide'].riceve, cp['Ale-Davide'].euro], ['Davide', 'Ale', 1475]);
+  assert.deepEqual([cp['Ale-Oliviero'].paga, cp['Ale-Oliviero'].euro], ['Oliviero', 1500]);
+  assert.deepEqual([cp['Davide-Oliviero'].paga, cp['Davide-Oliviero'].riceve, cp['Davide-Oliviero'].euro], ['Oliviero', 'Davide', 25]);
+
+  // Oliviero ha già pagato 600 € ad Ale
+  c = calcolaSoci({ ...base, pagamenti: [{ data: '2026-12-01', da_persona_id: 'oli', a_persona_id: 'ale', importo: 600 }] }).conguaglio;
   assert.equal(n(c, 'Ale'), 2375);
   assert.equal(n(c, 'Oliviero'), -925);
   assert.equal(n(c, 'Davide'), -1450);

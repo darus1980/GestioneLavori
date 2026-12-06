@@ -14,7 +14,7 @@ const dati = {
   ],
   spese: [{ mese: '2026-07-01', descrizione: 'Ferramenta & <viti>', categoria: 'Materiali', importo: 100 }],
   anomalie: [],
-  pagamenti: [{ data: '2026-12-01', da_persona_id: 'o', a_persona_id: 'a', giornate: 2, valore_giornata: 150, note: 'bonifico' }],
+  pagamenti: [{ data: '2026-12-01', da_persona_id: 'o', a_persona_id: 'a', importo: 300, note: 'bonifico' }],
 };
 
 test('fogli: tutti gli argomenti, totali coerenti', () => {
@@ -23,9 +23,9 @@ test('fogli: tutti gli argomenti, totali coerenti', () => {
   const riep = f[0];
   assert.deepEqual(riep.totale, ['TOTALE', 1.5, 100, 100, 200]);
   const pag = f.find((x) => x.nome === 'Pagamenti soci');
-  assert.deepEqual(pag.righe[0], ['01/12/2026', 'Oliviero', 'Ale', 2, 150, 300, 'bonifico']);
+  assert.deepEqual(pag.righe[0], ['01/12/2026', 'Oliviero', 'Ale', 300, 'bonifico']);
   const soci = f.find((x) => x.nome === 'Soci');
-  assert.deepEqual(soci.righe.find((r) => r[0] === 'Ale'), ['Ale', 1, 0, 0, 2, 300, 300]);
+  assert.deepEqual(soci.righe.find((r) => r[0] === 'Ale'), ['Ale', 1, 0, 300, 300]);
 });
 
 test('xlsx valido: fogli, numeri come numeri, testo con caratteri speciali', async () => {
@@ -45,6 +45,7 @@ test('foglio "Dare e avere" quando il valore della giornata è impostato', () =>
   const f = fogliCantiere(d, calcolaRiepilogo(d));
   const da = f.find((x) => x.nome === 'Dare e avere');
   assert.ok(da);
-  // Ale 1g, Oliviero 0,5g: parte uguale 0,75 → Ale +37,50 €, meno 300 € già ricevuti
-  assert.deepEqual(da.righe[0], ['Ale', 1, 0.25, 37.5, 300, 0, -262.5]);
+  // 2 soci: quota 75 €. Ale 1g → riceve 75, dà 0,5 × 75 = 37,5 → +37,50 €, meno 300 € già ricevuti
+  assert.deepEqual(da.righe[0], ['Ale', 1, 75, 37.5, 37.5, 300, 0, -262.5]);
+  assert.ok(da.righe.some((r) => r[0] === 'Netto: Oliviero → Ale' && r[7] === 37.5));
 });

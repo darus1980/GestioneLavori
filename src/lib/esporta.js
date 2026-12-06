@@ -56,30 +56,37 @@ export function fogliCantiere(dati, riepilogo, oggi = new Date()) {
   });
 
   const s = calcolaSoci(dati);
-  const soci = s.soci.filter((x) => x.socio || x.pagateGiornate || x.ricevuteGiornate);
+  const soci = s.soci.filter((x) => x.socio || x.pagateEuro || x.ricevuteEuro);
   const c = s.conguaglio;
   if (c.conti.length >= 2 && c.valore) {
+    const q = num(c.quotaEuro);
     fogli.push({
-      nome: 'Dare e avere', titolo: titolo(`Dare e avere tra soci · ${c.valore} € a giornata · parte uguale ${Math.round(c.quota * 100) / 100} giornate a testa`),
-      colonne: [{ titolo: 'Socio', larghezza: 16 }, { titolo: 'Lavorate', tipo: 'giornate' }, { titolo: 'Differenza (giornate)', tipo: 'giornate', larghezza: 20 }, { titolo: 'Spettanza', tipo: 'euro', larghezza: 14 }, { titolo: 'Già ricevuti', tipo: 'euro', larghezza: 14 }, { titolo: 'Già pagati', tipo: 'euro', larghezza: 14 }, { titolo: 'Da ricevere (+) / da pagare (−)', tipo: 'euro', larghezza: 30 }],
+      nome: 'Dare e avere', titolo: titolo(`Dare e avere tra soci · ${c.valore} € a giornata = ${c.numeroSoci} quote da ${q} €`),
+      colonne: [{ titolo: 'Socio', larghezza: 30 }, { titolo: 'Lavorate', tipo: 'giornate' }, { titolo: 'Da ricevere', tipo: 'euro', larghezza: 14 }, { titolo: 'Da dare', tipo: 'euro', larghezza: 14 }, { titolo: 'Spettanza', tipo: 'euro', larghezza: 14 }, { titolo: 'Già ricevuti', tipo: 'euro', larghezza: 14 }, { titolo: 'Già pagati', tipo: 'euro', larghezza: 14 }, { titolo: 'Da ricevere (+) / da pagare (−)', tipo: 'euro', larghezza: 30 }],
       righe: [
-        ...c.conti.map((x) => [x.nome, x.lavorate, Math.round(x.differenza * 100) / 100, x.spettanza, x.ricevuteEuro, x.pagateEuro, x.residuo]),
-        [], ['Per chiudere i conti'],
-        ...c.saldare.map((x) => [`${x.da} paga ad ${x.a}`, null, null, null, null, null, x.euro]),
+        ...c.conti.map((x) => [x.nome, x.lavorate, x.daRicevere, x.daDare, x.spettanza, x.ricevuteEuro, x.pagateEuro, x.residuo]),
+        [], [`Coppia per coppia (prima dei pagamenti): ${q} € per ogni giornata dell'altro`],
+        ...c.perCoppia.flatMap((p) => [
+          [`${p.a} deve a ${p.b}`, p.giornateB, null, null, null, null, null, p.aDeveAb],
+          [`${p.b} deve a ${p.a}`, p.giornateA, null, null, null, null, null, p.bDeveAa],
+          [p.paga ? `Netto: ${p.paga} → ${p.riceve}` : `${p.a} e ${p.b} sono pari`, null, null, null, null, null, null, p.euro],
+        ]),
+        [], ['Per chiudere i conti (compensando)'],
+        ...c.saldare.map((x) => [`${x.da} paga ad ${x.a}`, null, null, null, null, null, null, x.euro]),
       ],
     });
   }
   if (soci.length) {
     fogli.push({
-      nome: 'Soci', titolo: titolo('Soci · giornate pagate'),
-      colonne: [{ titolo: 'Socio', larghezza: 18 }, { titolo: 'Giornate lavorate', tipo: 'giornate', larghezza: 17 }, { titolo: 'Giornate pagate ad altri', tipo: 'giornate', larghezza: 22 }, { titolo: '€ pagati', tipo: 'euro', larghezza: 14 }, { titolo: 'Giornate ricevute', tipo: 'giornate', larghezza: 18 }, { titolo: '€ ricevuti', tipo: 'euro', larghezza: 14 }, { titolo: 'Saldo', tipo: 'euro', larghezza: 14 }],
-      righe: soci.map((x) => [x.nome, x.lavorate, x.pagateGiornate, x.pagateEuro, x.ricevuteGiornate, x.ricevuteEuro, x.saldo]),
+      nome: 'Soci', titolo: titolo('Soci · pagamenti tra soci'),
+      colonne: [{ titolo: 'Socio', larghezza: 18 }, { titolo: 'Giornate lavorate', tipo: 'giornate', larghezza: 17 }, { titolo: '€ pagati ad altri', tipo: 'euro', larghezza: 16 }, { titolo: '€ ricevuti', tipo: 'euro', larghezza: 14 }, { titolo: 'Ricevuti − pagati', tipo: 'euro', larghezza: 18 }],
+      righe: soci.map((x) => [x.nome, x.lavorate, x.pagateEuro, x.ricevuteEuro, x.saldo]),
     });
     fogli.push({
       nome: 'Pagamenti soci', titolo: titolo('Registro pagamenti tra soci'),
-      colonne: [{ titolo: 'Data', larghezza: 12 }, { titolo: 'Chi paga', larghezza: 16 }, { titolo: 'A chi', larghezza: 16 }, { titolo: 'Giornate', tipo: 'giornate' }, { titolo: '€ / giorno', tipo: 'euro', larghezza: 13 }, { titolo: 'Importo', tipo: 'euro', larghezza: 14 }, { titolo: 'Note', larghezza: 30 }],
-      righe: [...s.pagamenti].sort(perData).map((p) => [formattaData(p.data), pb.get(p.da_persona_id)?.nome || '?', pb.get(p.a_persona_id)?.nome || '?', num(p.giornate), num(p.valore_giornata), importoPagamento(p), p.note || '']),
-      totale: s.pagamenti.length ? ['TOTALE', '', '', num(s.pagamenti.reduce((t, p) => t + Number(p.giornate), 0)), null, s.totaleEuro, ''] : null,
+      colonne: [{ titolo: 'Data', larghezza: 12 }, { titolo: 'Chi paga', larghezza: 16 }, { titolo: 'A chi', larghezza: 16 }, { titolo: 'Importo', tipo: 'euro', larghezza: 14 }, { titolo: 'Note', larghezza: 30 }],
+      righe: [...s.pagamenti].sort(perData).map((p) => [formattaData(p.data), pb.get(p.da_persona_id)?.nome || '?', pb.get(p.a_persona_id)?.nome || '?', importoPagamento(p), p.note || '']),
+      totale: s.pagamenti.length ? ['TOTALE', '', '', s.totaleEuro, ''] : null,
     });
   }
   return fogli;
