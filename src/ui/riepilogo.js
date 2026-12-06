@@ -1,4 +1,4 @@
-import { h, scaricaTesto } from './dom.js';
+import { h, scaricaTesto, scaricaBlob, conAttesa, toast } from './dom.js';
 import { euro, creaCsv, nomePersona, passoTondo } from '../lib/calcoli.js';
 import { etichettaMese, formattaGiorni, formattaData } from '../lib/parser.js';
 
@@ -46,6 +46,16 @@ function graficoMensile(mesi) {
     svg);
 }
 
+/** Un unico file Excel con riepilogo, giornate, spese e pagamenti tra soci. */
+export function esportaExcel(app, bottone) {
+  return conAttesa(bottone, async () => {
+    const [{ creaXlsx }, { fogliCantiere }] = await Promise.all([import('../lib/xlsx.js'), import('../lib/esporta.js')]);
+    const blob = await creaXlsx(fogliCantiere(app.dati, app.riepilogo));
+    scaricaBlob(`cantiere_archinti_${new Date().toISOString().slice(0, 10)}.xlsx`, blob);
+    toast('File Excel scaricato');
+  });
+}
+
 export function esportaGiornate(app) {
   const pb = new Map(app.dati.persone.map((p) => [p.id, p]));
   const righe = [...app.dati.giornate].sort((a, b) => a.data.localeCompare(b.data)).map((g) => {
@@ -90,6 +100,8 @@ export function vistaRiepilogo(app) {
   const colMesi = r.mesi.map((m) => m.mese);
   return h('section', { class: 'pila' },
     avvisi,
+    h('div', { class: 'riga-titolo' }, h('h2', 'Riepilogo'),
+      h('button', { class: 'btn btn-primario btn-piccolo', onclick: (e) => esportaExcel(app, e.currentTarget) }, '⬇ Esporta tutto in Excel')),
     h('div', { class: 'kpi-griglia' },
       kpi('Totale cantiere', euro(r.totali.totale), `${r.mesi.length} mesi`),
       kpi('Manodopera', euro(r.totali.manodopera), `${formattaGiorni(r.totali.giornate)} lavorate`),

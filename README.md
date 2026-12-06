@@ -9,7 +9,7 @@ calcola i riepiloghi per mese, per persona e per categoria di spesa.
 
 | Sezione | Funzione |
 |---|---|
-| **Riepilogo** | Totale cantiere, manodopera, spese; grafico per mese; giornate per persona; spese per categoria; esportazione CSV (apribile con Excel) |
+| **Riepilogo** | Totale cantiere, manodopera, spese; grafico per mese; giornate per persona; spese per categoria; esportazione CSV e **"Esporta tutto in Excel"**: un unico .xlsx con riepilogo, giornate per persona, dettaglio giornate, spese, spese per categoria, soci e pagamenti tra soci |
 | **Importa** | Trascini uno o più `.docx`: l'app li legge e mostra un'**anteprima** (giornate, spese, totali calcolati vs. totale scritto, segnalazioni). Nulla viene salvato finché non premi "Salva nel database". Reimportare un mese lo sostituisce (con conferma). Il file originale viene archiviato. |
 | **Mesi** | Dettaglio di ogni mese; aggiunta / modifica / eliminazione manuale di giornate e spese; download del file originale |
 | **Segnalazioni** | Possibili errori trovati nei file, con la correzione proposta. **I dati restano come scritti finché un amministratore non approva.** |

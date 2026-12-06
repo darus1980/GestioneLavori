@@ -3,6 +3,7 @@ import { h, modale, conferma, conAttesa, campo, toast } from './dom.js';
 import { formattaData, formattaGiorni } from '../lib/parser.js';
 import { euro } from '../lib/calcoli.js';
 import { calcolaSoci, importoPagamento } from '../lib/soci.js';
+import { esportaExcel } from './riepilogo.js';
 
 const oggi = () => new Date().toISOString().slice(0, 10);
 const valoreGiornata = (app) => Number(app.dati.impostazioni?.valore_giornata_soci) || 0;
@@ -97,7 +98,9 @@ export function vistaSoci(app) {
 
   return h('section', { class: 'pila' },
     h('div', { class: 'riga-titolo' }, h('h2', 'Soci · giornate pagate'),
-      scrivere && soci.length >= 2 && h('button', { class: 'btn btn-primario btn-piccolo', onclick: () => modificaPagamento(app) }, '+ Registra pagamento')),
+      h('div', { class: 'riga-controlli' },
+        h('button', { class: 'btn btn-piccolo', onclick: (e) => esportaExcel(app, e.currentTarget) }, '⬇ Excel'),
+        scrivere && soci.length >= 2 && h('button', { class: 'btn btn-primario btn-piccolo', onclick: () => modificaPagamento(app) }, '+ Registra pagamento'))),
     h('p', { class: 'muto' }, 'Ogni socio decide liberamente quante giornate pagare a un altro socio (di solito ad Ale). Registra qui ogni pagamento: l\'app tiene il conto di quanto ha dato e ricevuto ciascuno.'),
     schedaValore(app),
     soci.length < 2 && h('div', { class: 'avviso avviso-giallo' }, 'Servono almeno due soci: segnali in "Persone" con l\'opzione "Socio".'),

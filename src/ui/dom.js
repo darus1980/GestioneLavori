@@ -84,6 +84,16 @@ export async function conAttesa(bottone, fn) {
   }
 }
 
+/** Scarica un Blob già pronto (es. file Excel). */
+export function scaricaBlob(nomeFile, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: nomeFile });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function scaricaTesto(nomeFile, testo, tipo = 'text/csv;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([testo], { type: tipo }));
   const a = h('a', { href: url, download: nomeFile });
